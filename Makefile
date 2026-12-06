@@ -10,3 +10,16 @@ up: ## Start the isolated PostgreSQL and Redis services
 
 down: ## Stop the services, keeping PostgreSQL data
 	docker compose down
+
+.PHONY: build migrate test integration
+build: ## Compile the single CLI
+	go build -o bin/flashsale ./cmd/flashsale
+
+migrate: build ## Install the database schema
+	bin/flashsale migrate
+
+test: ## Run unit tests
+	go test ./...
+
+integration: ## Run tests against the local services with race detection
+	INTEGRATION=1 go test -race -count=1 ./...
