@@ -90,6 +90,8 @@ func take(ctx context.Context, tx pgx.Tx, id string, strategy sale.Strategy) (*s
 	switch strategy {
 	case sale.ForUpdate:
 		return forUpdate(ctx, tx, id)
+	case sale.Optimistic:
+		return optimistic(ctx, tx, id)
 	default:
 		return nil, 0, fmt.Errorf("unsupported strategy %q", strategy)
 	}

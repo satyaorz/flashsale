@@ -22,7 +22,7 @@ func TestInvalidReservation(t *testing.T) {
 
 func TestContention(t *testing.T) {
 	s := testStore(t)
-	for _, strategy := range []sale.Strategy{sale.ForUpdate} {
+	for _, strategy := range []sale.Strategy{sale.ForUpdate, sale.Optimistic} {
 		t.Run(string(strategy), func(t *testing.T) {
 			testContention(t, s, strategy, 5, 60, 60)
 			testContention(t, s, strategy, 8, 60, 3)
