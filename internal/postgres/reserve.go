@@ -92,6 +92,8 @@ func take(ctx context.Context, tx pgx.Tx, id string, strategy sale.Strategy) (*s
 		return forUpdate(ctx, tx, id)
 	case sale.Optimistic:
 		return optimistic(ctx, tx, id)
+	case sale.Atomic:
+		return conditional(ctx, tx, id)
 	default:
 		return nil, 0, fmt.Errorf("unsupported strategy %q", strategy)
 	}
@@ -117,5 +119,15 @@ func forUpdate(ctx context.Context, tx pgx.Tx, id string) (*sale.Sale, int, erro
 		return nil, 0, err
 	}
 	next, err := updated(tx.QueryRow(ctx, decrement+returning, id))
+	return next, 0, err
+}
+
+// conditional lets PostgreSQL recheck the predicate on the current row after
+// waiting for a concurrent updater. It needs no application-level stock read.
+func conditional(ctx context.Context, tx pgx.Tx, id string) (*sale.Sale, int, error) {
+	next, err := updated(tx.QueryRow(ctx, decrement+" AND remaining>0"+returning, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, 0, nil
+	}
 	return next, 0, err
 }
