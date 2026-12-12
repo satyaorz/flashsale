@@ -23,3 +23,7 @@ test: ## Run unit tests
 
 integration: ## Run tests against the local services with race detection
 	INTEGRATION=1 go test -race -count=1 ./...
+
+.PHONY: serve
+serve: migrate ## Install the schema and serve the API on 127.0.0.1:8088
+	bin/flashsale serve
