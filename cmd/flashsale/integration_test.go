@@ -1,0 +1,125 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/satyaorz/flashsale/internal/httpapi"
+	"github.com/satyaorz/flashsale/internal/sale"
+)
+
+func TestHTTPReservationLifecycle(t *testing.T) {
+	if os.Getenv("INTEGRATION") != "1" {
+		t.Skip("set INTEGRATION=1 for PostgreSQL and Redis")
+	}
+	ctx, stop := context.WithTimeout(t.Context(), 30*time.Second)
+	defer stop()
+	svc, closeService, err := openService(ctx, 12)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeService()
+	if err := svc.Store.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := httpapi.New(svc, slog.Default())
+	done := make(chan error, 1)
+	go func() { done <- listen(ctx, ln, api) }()
+	defer func() {
+		stop()
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	}()
+	origin := "http://" + ln.Addr().String()
+	call := func(method, path, body string, out any) int {
+		req, err := http.NewRequestWithContext(ctx, method, origin+path, strings.NewReader(body))
+		if err != nil {
+			t.Error(err)
+			return 0
+		}
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Error(err)
+			return 0
+		}
+		defer resp.Body.Close()
+		if out != nil {
+			if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+				t.Error(err)
+			}
+		} else {
+			_, _ = io.Copy(io.Discard, resp.Body)
+		}
+		return resp.StatusCode
+	}
+	var ready map[string]bool
+	if call("GET", "/readyz", "", &ready) != 200 || !ready["postgres"] || !ready["redis"] {
+		t.Fatal(ready)
+	}
+	const copies = 30
+	for _, strategy := range sale.Strategies() {
+		id := fmt.Sprintf("http-%s-%d", strategy, time.Now().UnixNano())
+		path := "/v1/sales/" + id
+		create := fmt.Sprintf(`{"id":%q,"strategy":%q,"stock":1}`, id, strategy)
+		if call("POST", "/v1/sales", create, nil) != 201 || call("POST", "/v1/sales", create, nil) != 409 {
+			t.Fatal("create must reject a repeated sale ID")
+		}
+		var wg sync.WaitGroup
+		var created atomic.Int32
+		start := make(chan struct{})
+		for range copies {
+			wg.Go(func() {
+				<-start
+				var r sale.Result
+				status := call("PUT", path+"/reservations/retry", "", &r)
+				if status == 201 && r.Outcome == sale.Reserved {
+					created.Add(1)
+				} else if status != 200 || r.Outcome != sale.Replayed {
+					t.Errorf("%d: %+v", status, r)
+				}
+				if r.Ticket != 1 {
+					t.Errorf("wrong ticket %d", r.Ticket)
+				}
+			})
+		}
+		close(start)
+		wg.Wait()
+		if created.Load() != 1 {
+			t.Fatalf("created %d times", created.Load())
+		}
+		var loser sale.Result
+		if call("PUT", path+"/reservations/other", "", &loser) != 409 || loser.Outcome != sale.SoldOut {
+			t.Fatal(loser)
+		}
+		var item sale.Sale
+		if call("GET", path, "", &item) != 200 || item.Remaining != 0 || item.Version != 1 {
+			t.Fatal(item)
+		}
+		var a sale.Audit
+		if call("GET", path+"/audit", "", &a) != 200 || !a.OK || a.Issued != 1 || a.Sale != item {
+			t.Fatal(a)
+		}
+	}
+	var m httpapi.Metrics
+	if call("GET", "/metrics", "", &m) != 200 || m.Requests != 3*(copies+1) || m.Reserved != 3 ||
+		m.Replayed != 3*(copies-1) || m.SoldOut != 3 || m.Failed != 0 || m.Deadlocks != 0 || m.CacheFailures != 0 {
+		t.Fatal(m)
+	}
+}
