@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/satyaorz/flashsale/internal/experiment"
 	"github.com/satyaorz/flashsale/internal/httpapi"
 	"github.com/satyaorz/flashsale/internal/sale"
 )
@@ -121,5 +122,39 @@ func TestHTTPReservationLifecycle(t *testing.T) {
 	if call("GET", "/metrics", "", &m) != 200 || m.Requests != 3*(copies+1) || m.Reserved != 3 ||
 		m.Replayed != 3*(copies-1) || m.SoldOut != 3 || m.Failed != 0 || m.Deadlocks != 0 || m.CacheFailures != 0 {
 		t.Fatal(m)
+	}
+}
+
+func TestExperiment(t *testing.T) {
+	if os.Getenv("INTEGRATION") != "1" {
+		t.Skip("set INTEGRATION=1 for PostgreSQL and Redis")
+	}
+	ctx := t.Context()
+	svc, closeService, err := openService(ctx, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeService()
+	if err := svc.Store.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []experiment.Plan{
+		{Buyers: 64, Stock: 8, Pool: 8, Rounds: 1, Warmups: 1},
+		{Buyers: 8, Stock: 24, Pool: 8, Rounds: 1},
+	} {
+		r, err := experiment.Execute(ctx, p, svc, slog.Default())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := r.Check(); err != nil {
+			t.Fatal(err)
+		}
+		for _, strategy := range sale.Strategies() {
+			st := experiment.Summarize(r.Trials, strategy)
+			if st.Trials != 1 || st.All.N != p.Buyers || st.Winners.N != min(p.Buyers, p.Stock) ||
+				st.Losers.N != max(0, p.Buyers-p.Stock) || st.Oversold != 0 {
+				t.Fatal(st)
+			}
+		}
 	}
 }
