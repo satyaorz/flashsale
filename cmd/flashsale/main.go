@@ -17,6 +17,8 @@ import (
 const usage = `Usage: flashsale <command> [options]
   migrate    install the PostgreSQL schema
   serve      run the HTTP API (default 127.0.0.1:8088)
+  bench      compare all strategies over loopback HTTP
+  verify     check a saved run offline
 
 Use flashsale <command> -h for flags. DATABASE_URL and REDIS_URL default to Compose.`
 
@@ -50,6 +52,10 @@ func run(ctx context.Context, args []string) error {
 		}
 		defer db.Close()
 		return (postgres.Store{DB: db}).Migrate(ctx)
+	case "bench":
+		return bench(ctx, args[1:])
+	case "verify":
+		return verify(args[1:])
 	case "serve":
 		return serve(ctx, args[1:])
 	default:

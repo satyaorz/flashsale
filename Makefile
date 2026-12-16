@@ -27,3 +27,12 @@ integration: ## Run tests against the local services with race detection
 .PHONY: serve
 serve: migrate ## Install the schema and serve the API on 127.0.0.1:8088
 	bin/flashsale serve
+
+RUN ?= runs/latest.json.gz
+BENCH_ARGS ?=
+.PHONY: bench verify
+bench: migrate ## Compare all strategies and save raw observations
+	bin/flashsale bench -out "$(RUN)" $(BENCH_ARGS)
+
+verify: build ## Recheck the saved run offline (override RUN to select a file)
+	bin/flashsale verify -in "$(RUN)"
