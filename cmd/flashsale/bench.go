@@ -61,12 +61,25 @@ func bench(ctx context.Context, args []string) error {
 func verify(args []string) error {
 	fs := flag.NewFlagSet("verify", flag.ContinueOnError)
 	in := fs.String("in", defaultRun, "evidence path (.json or .json.gz)")
+	md := fs.String("md", "", "also write a Markdown report")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
 	r, err := artifact.Load(*in)
 	if err != nil {
 		return err
+	}
+	if *md != "" {
+		if *md == *in {
+			return errors.New("report path must differ from evidence path")
+		}
+		report, err := artifact.ReportFor(r)
+		if err != nil {
+			return err
+		}
+		if err := artifact.WriteFile(*md, report.Markdown); err != nil {
+			return err
+		}
 	}
 	return summary(r)
 }

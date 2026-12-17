@@ -1,0 +1,56 @@
+# Flash sale benchmark
+
+**{{.Plan.Buyers}} concurrent buyers · {{.Plan.Stock}} units · {{.Plan.Pool}} PostgreSQL connections**
+
+Run `{{.RunID}}` started at {{.Started}}. The {{.Bursts}} measured bursts contain {{.Requests}} requests.
+Each strategy used a fresh sale per burst, with {{.Plan.Rounds}} measured and {{.Plan.Warmups}} excluded for warm-up.
+
+## Buyer outcomes and response time
+
+All times are milliseconds. Percentiles pool individual requests across measured bursts of the same strategy.
+
+| Strategy | Reserved | Sold out | Oversold | p50 | p95 | p99 | Max | Version conflicts | Deadlocks |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+{{range .Series}}| `{{.Strategy}}` | {{.Winners.N}} | {{.Losers.N}} | {{.Oversold}} | {{printf "%.3f" (ms .All.P50)}} | {{printf "%.3f" (ms .All.P95)}} | {{printf "%.3f" (ms .All.P99)}} | {{printf "%.3f" (ms .All.Max)}} | {{.Conflicts}} | {{.Deadlocks}} |
+{{end}}
+## Successful and rejected requests
+
+A dash means the group has no samples. All times are milliseconds.
+
+| Strategy | Reserved p95 | Reserved p99 | Sold out p95 | Sold out p99 | Range of burst p99s |
+|:--|--:|--:|--:|--:|--:|
+{{range .Series}}| `{{.Strategy}}` | {{printf "%.3f" (ms .Winners.P95)}} | {{printf "%.3f" (ms .Winners.P99)}} | {{if .Losers.N}}{{printf "%.3f" (ms .Losers.P95)}}{{else}}—{{end}} | {{if .Losers.N}}{{printf "%.3f" (ms .Losers.P99)}}{{else}}—{{end}} | {{printf "%.3f" (ms .MinP99)}}–{{printf "%.3f" (ms .MaxP99)}} |
+{{end}}
+## Pool pressure
+
+The range shows minimum and maximum peak active HTTP handlers across bursts. Pool wait is measured by pgx.
+Mean wait divides total waiting time by **all** requests, including immediate acquisitions.
+
+| Strategy | Peak handlers | Acquisitions that waited | Share | Mean wait (ms) |
+|:--|--:|--:|--:|--:|
+{{range .Series}}| `{{.Strategy}}` | {{.MinPeak}}–{{.Peak}} | {{.Waits}} | {{printf "%.1f" .WaitPercent}}% | {{printf "%.3f" .MeanWaitMS}} |
+{{end}}
+## Measured bursts in execution order
+
+| Round | Strategy | Peak handlers | Reserved | Sold out | Oversold | p95 (ms) | p99 (ms) | Version conflicts | Deadlocks |
+|--:|:--|--:|--:|--:|--:|--:|--:|--:|--:|
+{{range .Rounds}}| {{.Number}} | `{{.Strategy}}` | {{.Peak}} | {{.Winners.N}} | {{.Losers.N}} | {{.Oversold}} | {{printf "%.3f" (ms .All.P95)}} | {{printf "%.3f" (ms .All.P99)}} | {{.Conflicts}} | {{.Deadlocks}} |
+{{end}}
+## How to interpret the measurements
+
+- The driver opens one HTTP/1.1 connection per buyer on loopback. Time starts at a common release barrier and ends after decoding the response. It includes client scheduling, pool waits, PostgreSQL, and post-commit Redis publication on successful reservations.
+- Each percentile uses the observation at one-based rank `ceil(p × n / 100)` in the sorted sample. A version conflict counts one lost compare-and-swap. Several can belong to one buyer.
+- The server counts PostgreSQL SQLSTATE `40P01` directly. The database-wide deadlock counter also stayed unchanged during every burst. That second counter can lag or include unrelated sessions.
+- The offline check matched every buyer and ticket to the PostgreSQL ledger, checked stock conservation, and reconciled client outcomes with server counts. It required zero failed requests, replays, cache errors and deadlocks, including during warm-ups.
+- These observations cover this workload and host. Concurrent activity, CPU scheduling, persistence settings and pool size affect the results.
+
+## Runtime
+
+{{with .Environment}}| Component | Value |
+|:--|:--|
+| Go | {{.Go}} on {{.Platform}} |
+| Logical CPUs / GOMAXPROCS | {{.CPUs}} / {{.Procs}} |
+| PostgreSQL | {{.PostgreSQL}} · READ COMMITTED · max_connections {{.MaxConnections}} |
+| Durability | synchronous_commit {{.SyncCommit}} · fsync {{.Fsync}} |
+| Redis | {{.Redis}} |
+{{end}}

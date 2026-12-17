@@ -36,3 +36,8 @@ bench: migrate ## Compare all strategies and save raw observations
 
 verify: build ## Recheck the saved run offline (override RUN to select a file)
 	bin/flashsale verify -in "$(RUN)"
+
+REPORT ?= runs/report
+.PHONY: report
+report: build ## Recompute the benchmark report from raw evidence
+	bin/flashsale verify -in "$(RUN)" -md "$(REPORT).md"
