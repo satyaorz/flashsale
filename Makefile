@@ -41,3 +41,7 @@ REPORT ?= runs/report
 .PHONY: report
 report: build ## Recompute the benchmark report from raw evidence
 	bin/flashsale verify -in "$(RUN)" -md "$(REPORT).md"
+
+.PHONY: deadlock-test
+deadlock-test: ## Force one real deadlock outside the benchmark (isolated database only)
+	DEADLOCK_TEST=1 go test -race -count=1 -v -run '^TestDeadlockPositiveControl$$' ./internal/httpapi

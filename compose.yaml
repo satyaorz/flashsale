@@ -3,6 +3,7 @@ name: flashsale
 services:
   postgres:
     image: postgres:17-alpine
+    command: ["postgres", "-c", "max_connections=${POSTGRES_MAX_CONNECTIONS:-100}"]
     environment:
       POSTGRES_DB: flashsale
       POSTGRES_USER: flashsale

@@ -119,11 +119,7 @@ func (a *API) reserve(w http.ResponseWriter, r *http.Request) {
 	result, err := a.svc.Reserve(r.Context(), r.PathValue("id"), r.PathValue("buyer"))
 	a.counters.conflicts.Add(int64(result.Conflicts))
 	if err != nil {
-		a.counters.failed.Add(1)
-		if isDeadlock(err) {
-			a.counters.deadlocks.Add(1)
-		}
-		a.fail(w, err)
+		a.reservationError(w, err)
 		return
 	}
 	switch result.Outcome {
@@ -144,6 +140,14 @@ func (a *API) reserve(w http.ResponseWriter, r *http.Request) {
 
 type Problem struct {
 	Error string `json:"error"`
+}
+
+func (a *API) reservationError(w http.ResponseWriter, err error) {
+	a.counters.failed.Add(1)
+	if isDeadlock(err) {
+		a.counters.deadlocks.Add(1)
+	}
+	a.fail(w, err)
 }
 
 func isDeadlock(err error) bool {
