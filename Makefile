@@ -45,3 +45,9 @@ report: build ## Recompute the benchmark report from raw evidence
 .PHONY: deadlock-test
 deadlock-test: ## Force one real deadlock outside the benchmark (isolated database only)
 	DEADLOCK_TEST=1 go test -race -count=1 -v -run '^TestDeadlockPositiveControl$$' ./internal/httpapi
+
+MODEL ?= qwen2.5:1.5b
+COMPARE ?=
+.PHONY: audit
+audit: build ## Ask local Ollama for a follow-up after verifying all evidence
+	bin/flashsale audit -in "$(RUN)" -compare "$(COMPARE)" -model "$(MODEL)" -out "$(REPORT)-audit.md"
