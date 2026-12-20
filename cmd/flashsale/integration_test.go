@@ -9,12 +9,14 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/satyaorz/flashsale/internal/artifact"
 	"github.com/satyaorz/flashsale/internal/experiment"
 	"github.com/satyaorz/flashsale/internal/httpapi"
 	"github.com/satyaorz/flashsale/internal/sale"
@@ -149,6 +151,7 @@ func TestExperiment(t *testing.T) {
 		if err := r.Check(); err != nil {
 			t.Fatal(err)
 		}
+		testReports(t, r)
 		for _, strategy := range sale.Strategies() {
 			st := experiment.Summarize(r.Trials, strategy)
 			if st.Trials != 1 || st.All.N != p.Buyers || st.Winners.N != min(p.Buyers, p.Stock) ||
@@ -156,5 +159,33 @@ func TestExperiment(t *testing.T) {
 				t.Fatal(st)
 			}
 		}
+	}
+}
+
+func testReports(t *testing.T, r *experiment.Run) {
+	t.Helper()
+	dir := t.TempDir()
+	raw, md, html := filepath.Join(dir, "run.json.gz"), filepath.Join(dir, "run.md"), filepath.Join(dir, "run.html")
+	if err := artifact.Save(raw, r); err != nil {
+		t.Fatal(err)
+	}
+	if err := verify([]string{"-in", raw, "-md", md, "-html", html}); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{md, html} {
+		b, err := os.ReadFile(file)
+		if err != nil || !strings.Contains(string(b), r.ID) || strings.Contains(string(b), "b0001") || strings.Contains(string(b), "<no value>") {
+			t.Fatalf("invalid report %s: %v", file, err)
+		}
+	}
+	f, err := os.Stat(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(raw, f.Size()-2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := artifact.Load(raw); err == nil {
+		t.Fatal("accepted corrupted gzip trailer")
 	}
 }

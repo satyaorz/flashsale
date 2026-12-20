@@ -77,7 +77,7 @@ func ask(ctx context.Context, client *http.Client, url, model string, reports []
 	}
 	if len(reports) == 2 {
 		p, q := reports[0].Plan, reports[1].Plan
-		if p.Pool == q.Pool || p.Buyers != q.Buyers || p.Stock != q.Stock || p.Rounds != q.Rounds || p.Warmups != q.Warmups {
+		if !artifact.MatchedPlans(p, q) {
 			return Review{}, errors.New("compare runs with different pool sizes and otherwise identical plans")
 		}
 	}

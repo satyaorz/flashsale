@@ -19,7 +19,10 @@ func audit(ctx context.Context, args []string) error {
 	if err := parse(fs, args); err != nil {
 		return err
 	}
-	if *out == "" || *in == "" || *in == *out || *out == *compare {
+	if err := distinctPaths(*in, *compare, *out); err != nil {
+		return err
+	}
+	if *out == "" || *in == "" {
 		return errors.New("provide distinct input and output paths")
 	}
 	var reports []artifact.Report

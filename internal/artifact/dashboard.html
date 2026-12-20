@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Flashsale · Reservation benchmark</title>
+<style>
+:root{--ink:#142739;--sub:#536577;--edge:#dce3e9;--paper:#fff;--bg:#f3f6f8;--accent:#135c54}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,.brand{width:min(1176px,92%);margin:auto}
+header{background:var(--ink);color:white}
+.brand,.row,.controls,.set,.badge,.metric,.legend,.filters{display:flex;align-items:center}
+.brand,.row,.metric{justify-content:space-between;gap:15px}
+.brand{height:60px}
+.brand strong{font-size:19px;font-weight:730;display:flex;align-items:center;gap:10px;letter-spacing:-.5px}
+.brand small{font-size:12px;color:#cad5de}
+.logo{width:29px;height:29px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(30px,3.2vw,43px);letter-spacing:-1.7px;line-height:1.18}
+h2{font-size:20px;letter-spacing:-.55px}
+p,small,summary,legend{color:var(--sub)}
+p{margin-top:6px}
+.intro{padding:34px 0 22px;flex-wrap:wrap;align-items:flex-end}
+.controls{flex-wrap:wrap;gap:16px}
+.controls label,.controls>div{display:grid;gap:5px;color:var(--sub);font-size:12px;font-weight:600}
+select,button{font:600 13px/1.4 system-ui,sans-serif;border:1px solid var(--edge);border-radius:8px;background:white;color:var(--ink);padding:8px 12px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #81b5ff;outline-offset:3px}
+.set{gap:3px;background:#e6ecf1;padding:3px;border-radius:9px}
+.set button{border:none;background:transparent;color:var(--sub);padding:7px 13px;border-radius:6px}
+#pools button{flex:1}
+.set button:hover{color:var(--ink);background:#f8fafb}
+.set button[aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 3px #152a4026}
+button:disabled{opacity:.48;cursor:default}
+.panel{background:white;border:1px solid var(--edge);border-radius:16px;box-shadow:0 2px 4px #0d294505;overflow:hidden;margin-bottom:20px}
+.section{padding:22px 26px;flex-wrap:wrap}
+.section small{font-size:13px}
+.chart-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;border-top:1px solid var(--edge)}
+.plot{padding:20px 22px 12px;min-width:0}
+.plotlabels,.axis{font-size:12px;color:var(--sub)}
+.plotlabels{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#graph{display:block;height:289px;width:100%;overflow:visible;touch-action:pan-y;cursor:crosshair}
+#graph text{font:12px system-ui,sans-serif;fill:var(--sub)}
+.axis{text-align:center;margin-top:0}
+aside{padding:24px;background:#f9fbfc;border-left:1px solid var(--edge)}
+aside .row strong{font-size:25px;letter-spacing:-.6px;font-weight:680}
+aside small{display:block;margin-top:12px}
+aside .set button{font-size:12px;padding:5px 9px}
+input[type=range]{width:100%;accent-color:var(--accent);margin:18px 0 8px;cursor:pointer}
+.metric{border-bottom:1px solid var(--edge);padding:14px 0;gap:6px}
+.metric:last-child{border:0}
+.metric strong{font-size:19px;letter-spacing:-.65px;white-space:nowrap}
+.legend{gap:9px;font-weight:600;white-space:nowrap;font-size:13px}
+i{width:11px;height:11px;border-radius:50%;background:var(--c);display:inline-block;flex:none}
+i.optimistic{border-radius:2px}
+i.atomic{border-radius:1px;transform:rotate(45deg);width:10px;height:10px}
+.badge{gap:7px;font-size:13px;color:#16634d;background:#e5f5ed;padding:6px 11px;border-radius:20px;font-weight:650}
+.badge svg{width:16px;height:16px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:14px}
+th,td{border-top:1px solid #e6ebee;padding:13px 13px}
+th{background:#f8fafc;font-size:12px;font-weight:570;color:var(--sub)}
+tr>:first-child{text-align:left;padding-left:26px}
+tr>:last-child{padding-right:26px}
+tbody tr:hover{background:#f6fafc}
+.foot{border-top:1px solid var(--edge);padding:12px 26px 15px;font-size:13px;color:var(--sub)}
+details{padding:6px 4px 30px;font-size:14px}
+summary{font-weight:650;cursor:pointer;color:var(--ink)}
+details p{max-width:91ch;margin-top:12px}
+code{font-size:12px;overflow-wrap:anywhere}
+@media(max-width:925px){
+.chart-layout{grid-template-columns:1fr}
+aside{border-left:0;border-top:1px solid var(--edge);padding:18px 24px}
+#metrics{display:flex;justify-content:space-between;gap:14px}
+.metric{border-bottom:0;display:grid;justify-items:start;padding:8px 0}
+aside small{margin-top:4px}
+#graph{height:250px}
+}
+@media(max-width:600px){
+.intro{padding:24px 0 18px} .intro p{font-size:14px}
+h1{letter-spacing:-1px}
+.section{padding:16px}
+.filters{width:100%}
+.filters button{flex:1;padding:8px 6px}
+.controls{gap:13px}.controls .set button{padding:7px 12px}
+.plot{padding:15px 12px 10px}.plotlabels span:last-child{display:none}
+aside{padding:16px}.metric strong{font-size:16px}
+.legend{font-size:12px;gap:6px}
+#metrics{gap:6px} .metric i{width:8px;height:8px}
+.brand small{font-size:10px}
+#graph{height:225px}
+th,td{padding:10px}
+tr>:first-child{padding-left:14px}
+.foot{padding:12px 16px}
+}
+@media(max-width:420px){#metrics{display:grid;grid-template-columns:1fr;gap:0}.metric{display:flex;justify-content:space-between;padding:7px 0}.metric strong{font-size:18px}}
+@media print{header{color:var(--ink);background:white}.panel{break-inside:avoid}main,.brand{width:100%}button[aria-pressed=false],input{display:none}table,th,td{font-size:10px;padding:6px}}
+</style>
+</head>
+<body>
+<header><div class="brand">
+<strong><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#8de0c5"/><path d="M18 4 7 18h8l-2 10 12-15h-8z" fill="#142739"/></svg>Flashsale</strong>
+<small id="date"></small>
+</div></header>
+<main>
+<div class="row intro">
+<div><h1>Reservation benchmark</h1><p>{{.Plan.Buyers}} concurrent buyers · {{.Plan.Stock}} units · {{.Plan.Rounds}} measured round{{if ne .Plan.Rounds 1}}s{{end}} per strategy</p></div>
+<div class="controls">
+<div>PostgreSQL connections<div id="pools" class="set" role="group" aria-label="Connection pool size"></div></div>
+<label>Round<select id="round"><option value="0">All rounds</option></select></label>
+</div>
+</div>
+<noscript>Enable JavaScript to filter this report or open the Markdown version for the complete tables.</noscript>
+<section class="panel">
+<div class="row section"><div><h2>Response time by percentile</h2><small id="samples"></small></div>
+<div id="groups" class="set filters" role="group" aria-label="Buyer outcome">
+<button aria-pressed="true">All buyers</button><button aria-pressed="false">Reserved</button><button aria-pressed="false">Sold out</button>
+</div></div>
+<div class="chart-layout">
+<div class="plot">
+<div class="plotlabels"><span>Response time (ms)</span><span>Point to a percentile to inspect it</span></div>
+<svg id="graph" role="img" aria-label="Response times for all three strategies by percentile"></svg>
+<div class="axis">Buyer percentile</div>
+</div>
+<aside>
+<div class="row"><strong id="rank">p99</strong><div id="presets" role="group" aria-label="Percentile shortcuts" class="set">
+<button data-rank="50">p50</button><button data-rank="95">p95</button><button data-rank="99" aria-pressed="true">p99</button>
+</div></div>
+<input id="slider" aria-label="Selected percentile" type="range" min="1" max="100" value="99">
+<div id="metrics" aria-live="polite"></div>
+<small id="explain"></small>
+</aside>
+</div>
+</section>
+<section class="panel">
+<div class="row section"><div><h2>Reservation accounting</h2><small id="counts"></small></div><div class="badge">
+<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Ledger verified</div></div>
+<div class="tablewrap" tabindex="0" aria-label="Strategy results, scroll horizontally for all columns">
+<table><thead><tr><th scope="col">Strategy</th><th scope="col">Reserved</th><th scope="col">Sold out</th><th scope="col">Oversold</th><th scope="col">p95 ms</th><th scope="col">p99 ms</th><th scope="col">Pool waits</th><th scope="col">Version conflicts</th><th scope="col">Deadlocks</th></tr></thead>
+<tbody id="results"></tbody></table>
+</div>
+<div class="foot">Counts and table percentiles cover all buyers in the selected rounds. Each successful reservation consumes one unit.</div>
+</section>
+<details><summary>Measurement method and run details</summary>
+<p>One HTTP/1.1 connection per buyer was warmed on loopback. Timing starts when the driver releases all buyers and ends after decoding the response. It includes scheduling, connection pool waits, database work and Redis publication on successful requests.</p>
+<p>Percentiles use the nearest rank across individual observations. The graph samples each integer percentile from 1 through 100. Every measured burst used a new sale. Warm-ups are excluded.</p>
+<p>Every response was checked against the PostgreSQL ledger. No failed requests, duplicate buyers or mismatched tickets were accepted. Pool waits count requests that had to wait for a database connection. Version conflicts count lost comparisons, including repeat attempts by one buyer. Deadlocks count SQLSTATE 40P01.</p>
+<p id="environment"></p><p>Run <code id="run"></code></p>
+</details>
+</main>
+<script>
+'use strict';
+const runs={{.Runs}};
+const byId=id=>document.getElementById(id);
+const series=[
+  {key:'for_update',label:'FOR UPDATE',color:'#2e5dd1'},
+  {key:'optimistic',label:'Optimistic',color:'#c45514'},
+  {key:'atomic',label:'Atomic',color:'#008368'}
+];
+const count=n=>n.toLocaleString('en-US');
+const ms=n=>(n/1e6).toFixed(2);
+const pick=(a,p)=>a[Math.ceil(a.length*p/100)-1];
+const sorted=a=>a.sort((x,y)=>x-y);
+const legend=s=>'<span class="legend"><i class="'+s.key+'" style="--c:'+s.color+'"></i>'+s.label+'</span>';
+let current=0,group=0,rank=99,data=[],geometry;
+function mark(parent,index){
+  [...byId(parent).children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+}
+runs.forEach((run,i)=>{
+  const btn=document.createElement('button');
+  btn.textContent=run.Pool;
+  btn.onclick=()=>{current=i;refresh()};
+  byId('pools').append(btn);
+});
+for(let n=1;n<={{.Plan.Rounds}};n++)byId('round').add(new Option('Round '+n,n));
+byId('round').onchange=refresh;
+[...byId('groups').children].forEach((btn,i)=>btn.onclick=()=>{group=i;refresh()});
+[...byId('presets').children].forEach(btn=>btn.onclick=()=>inspect(+btn.dataset.rank));
+byId('slider').oninput=e=>inspect(+e.target.value);
+function refresh(){
+  mark('pools',current);
+  const run=runs[current],round=+byId('round').value;
+  const env=run.Environment;
+  byId('date').textContent=run.Date;
+  byId('run').textContent=run.ID;
+  byId('environment').textContent=env.go+' · '+env.platform+' · '+env.logical_cpus+' logical CPUs · GOMAXPROCS '+env.gomaxprocs+' · PostgreSQL '+env.postgresql+' · Redis '+env.redis+' · synchronous_commit '+env.synchronous_commit+' · fsync '+env.fsync;
+  const trials=run.Trials.filter(t=>!round||t.Round===round);
+  const outcomes=trials.some(t=>t.SoldOut.length);
+  byId('groups').children[2].disabled=!outcomes;
+  if(!outcomes&&group===2)group=0;
+  mark('groups',group);
+  data=series.map(s=>{
+    const ts=trials.filter(t=>t.Strategy===s.key);
+    const wins=ts.flatMap(t=>t.Reserved),loss=ts.flatMap(t=>t.SoldOut),all=sorted(wins.concat(loss));
+    const values=group===0?all:sorted(group===1?wins:loss);
+    const sum=k=>ts.reduce((a,b)=>a+b[k],0);
+    return {...s,values,all,wins:wins.length,loss:loss.length,waits:sum('Waits'),conflicts:sum('Conflicts'),oversold:sum('Oversold'),deadlocks:sum('Deadlocks')};
+  });
+  byId('samples').textContent=count(data[0].values.length)+' observations per strategy';
+  const peaks=trials.map(t=>t.Peak),lo=Math.min(...peaks),hi=Math.max(...peaks);
+  byId('counts').textContent=count(data[0].all.length*3)+' requests · '+(lo===hi?hi:lo+'–'+hi)+' peak simultaneous handlers';
+  byId('results').innerHTML=data.map(s=>'<tr><th scope="row">'+legend(s)+'</th>'+[count(s.wins),count(s.loss),count(s.oversold),ms(pick(s.all,95)),ms(pick(s.all,99)),count(s.waits),count(s.conflicts),count(s.deadlocks)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+  draw();
+}
+const graph=byId('graph');
+function draw(){
+  const width=graph.clientWidth,height=graph.clientHeight;
+  const left=width<450?40:54,right=width-16,bottom=height-30,top=19;
+  const max=Math.max(...data.map(s=>s.values.at(-1)))/1e6;
+  const base=Math.pow(10,Math.floor(Math.log10(max/4)));
+  const step=base*[1,1.5,2,2.5,3,4,5,6,8,10].find(x=>x*base>=max/4);
+  const x=p=>left+(right-left)*p/100,y=ns=>bottom-(bottom-top)*ns/(step*4e6);
+  geometry={x,y,left,right,top,bottom};
+  let svg='';
+  for(let n=0;n<=4;n++){
+    const yy=y(n*step*1e6);
+    svg+='<path d="M'+left+' '+yy+'H'+right+'" stroke="#e0e7ed"/>';
+    svg+='<text x="'+(left-9)+'" y="'+(yy+4)+'" text-anchor="end">'+Number((n*step).toPrecision(4))+'</text>';
+  }
+  for(const n of [0,25,50,75,100])svg+='<text x="'+x(n)+'" y="'+(bottom+20)+'" text-anchor="middle">'+n+'</text>';
+  for(const s of data){
+    const points=Array.from({length:100},(_,i)=>x(i+1).toFixed(2)+','+y(pick(s.values,i+1)).toFixed(2));
+    svg+='<polyline points="'+points.join(' ')+'" fill="none" stroke="'+s.color+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+  }
+  graph.innerHTML=svg+'<g id="guide"></g>';
+  inspect(rank);
+}
+function inspect(p){
+  rank=Math.min(100,Math.max(1,Math.round(p)));
+  byId('slider').value=rank;
+  byId('rank').textContent='p'+rank;
+  byId('slider').setAttribute('aria-valuetext','Percentile '+rank);
+  for(const btn of byId('presets').children)btn.setAttribute('aria-pressed',String(+btn.dataset.rank===rank));
+  byId('metrics').innerHTML=data.map(s=>'<div class="metric">'+legend(s)+'<strong>'+ms(pick(s.values,rank))+' ms</strong></div>').join('');
+  const n=data[0].values.length,k=Math.ceil(n*rank/100);
+  byId('explain').textContent='Observation '+count(k)+' of '+count(n)+' for each strategy, ordered from fastest to slowest.';
+  const {x,y,top,bottom}=geometry,px=x(rank);
+  let guide='<path d="M'+px+' '+top+'V'+bottom+'" stroke="#7a8792" stroke-dasharray="4 4"/>';
+  data.forEach((s,i)=>{
+    const py=y(pick(s.values,rank));
+    guide+='<g transform="translate('+px+' '+py+')" stroke="white" stroke-width="1.6" fill="'+s.color+'">'+(i===0?'<circle r="5"/>':'<rect x="-4.6" y="-4.6" width="9.2" height="9.2" rx="1" transform="rotate('+(i===2?45:0)+')"/>')+'</g>';
+  });
+  byId('guide').innerHTML=guide;
+}
+function point(e){
+  const {left,right}=geometry;
+  inspect(100*(e.clientX-graph.getBoundingClientRect().left-left)/(right-left));
+}
+graph.addEventListener('pointermove',point);
+graph.addEventListener('pointerdown',point);
+refresh();
+new ResizeObserver(draw).observe(graph);
+</script>
+</body>
+</html>

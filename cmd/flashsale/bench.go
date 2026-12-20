@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"text/tabwriter"
 	"time"
 
@@ -62,17 +63,39 @@ func verify(args []string) error {
 	fs := flag.NewFlagSet("verify", flag.ContinueOnError)
 	in := fs.String("in", defaultRun, "evidence path (.json or .json.gz)")
 	md := fs.String("md", "", "also write a Markdown report")
+	html := fs.String("html", "", "write a self-contained interactive report")
+	compare := fs.String("compare", "", "second run with a different pool size for the interactive report")
 	if err := parse(fs, args); err != nil {
+		return err
+	}
+	if *compare != "" && *html == "" {
+		return errors.New("-compare requires -html")
+	}
+	if err := distinctPaths(*in, *compare, *md, *html); err != nil {
 		return err
 	}
 	r, err := artifact.Load(*in)
 	if err != nil {
 		return err
 	}
-	if *md != "" {
-		if *md == *in {
-			return errors.New("report path must differ from evidence path")
+	if *html != "" {
+		runs := []*experiment.Run{r}
+		if *compare != "" {
+			other, err := artifact.Load(*compare)
+			if err != nil {
+				return err
+			}
+			runs = append(runs, other)
 		}
+		d, err := artifact.NewDashboard(runs...)
+		if err != nil {
+			return err
+		}
+		if err := artifact.WriteFile(*html, d.HTML); err != nil {
+			return err
+		}
+	}
+	if *md != "" {
 		report, err := artifact.ReportFor(r)
 		if err != nil {
 			return err
@@ -95,4 +118,22 @@ func summary(r *experiment.Run) error {
 			float64(s.All.P95)/float64(time.Millisecond), float64(s.All.P99)/float64(time.Millisecond), s.Conflicts, s.Deadlocks)
 	}
 	return w.Flush()
+}
+
+func distinctPaths(paths ...string) error {
+	seen := make(map[string]bool)
+	for _, path := range paths {
+		if path == "" {
+			continue
+		}
+		abs, err := filepath.Abs(path)
+		if err != nil {
+			return err
+		}
+		if seen[abs] {
+			return errors.New("evidence and output paths must be distinct")
+		}
+		seen[abs] = true
+	}
+	return nil
 }

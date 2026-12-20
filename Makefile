@@ -40,7 +40,7 @@ verify: build ## Recheck the saved run offline (override RUN to select a file)
 REPORT ?= runs/report
 .PHONY: report
 report: build ## Recompute the benchmark report from raw evidence
-	bin/flashsale verify -in "$(RUN)" -md "$(REPORT).md"
+	bin/flashsale verify -in "$(RUN)" -md "$(REPORT).md" -html "$(REPORT).html" -compare "$(COMPARE)"
 
 .PHONY: deadlock-test
 deadlock-test: ## Force one real deadlock outside the benchmark (isolated database only)
