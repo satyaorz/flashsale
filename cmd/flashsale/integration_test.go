@@ -62,7 +62,7 @@ func TestHTTPReservationLifecycle(t *testing.T) {
 			t.Error(err)
 			return 0
 		}
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		if out != nil {
 			if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
 				t.Error(err)

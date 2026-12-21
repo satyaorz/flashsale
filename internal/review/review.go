@@ -110,7 +110,7 @@ func ask(ctx context.Context, client *http.Client, url, model string, reports []
 	if err != nil {
 		return Review{}, fmt.Errorf("contact local Ollama: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return Review{}, fmt.Errorf("local Ollama returned HTTP %d, check that %s is installed", resp.StatusCode, model)
 	}

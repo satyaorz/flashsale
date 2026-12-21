@@ -13,7 +13,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "flashsale", "-d", "flashsale"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "flashsale", "-d", "flashsale"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -28,6 +28,26 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  api:
+    profiles: ["app"]
+    build: .
+    environment:
+      DATABASE_URL: postgres://flashsale:flashsale@postgres:5432/flashsale?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8088:8088"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8088/readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    stop_grace_period: 25s
 
 volumes:
   postgres_data:

@@ -108,14 +108,18 @@ func verify(args []string) error {
 }
 
 func summary(r *experiment.Run) error {
-	fmt.Printf("Verified %s · %d rounds × %d buyers × %d strategies · %d units per burst · pool %d\n",
+	fmt.Printf("Verified %s · rounds %d · buyers %d · strategies %d · stock %d · pool %d\n",
 		r.ID, r.Plan.Rounds, r.Plan.Buyers, len(sale.Strategies()), r.Plan.Stock, r.Plan.Pool)
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(w, "strategy\treserved\tsold out\toversold\tp95 ms\tp99 ms\tconflicts\tdeadlocks")
+	if _, err := fmt.Fprintln(w, "strategy\treserved\tsold out\toversold\tp95 ms\tp99 ms\tconflicts\tdeadlocks"); err != nil {
+		return err
+	}
 	for _, strategy := range sale.Strategies() {
 		s := experiment.Summarize(r.Trials, strategy)
-		fmt.Fprintf(w, "%s\t%d\t%d\t%d\t%.3f\t%.3f\t%d\t%d\n", strategy, s.Winners.N, s.Losers.N, s.Oversold,
-			float64(s.All.P95)/float64(time.Millisecond), float64(s.All.P99)/float64(time.Millisecond), s.Conflicts, s.Deadlocks)
+		if _, err := fmt.Fprintf(w, "%s\t%d\t%d\t%d\t%.3f\t%.3f\t%d\t%d\n", strategy, s.Winners.N, s.Losers.N, s.Oversold,
+			float64(s.All.P95)/float64(time.Millisecond), float64(s.All.P99)/float64(time.Millisecond), s.Conflicts, s.Deadlocks); err != nil {
+			return err
+		}
 	}
 	return w.Flush()
 }

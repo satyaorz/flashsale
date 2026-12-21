@@ -53,7 +53,7 @@ func (c *Cache) Version(ctx context.Context) (string, error) {
 			return strings.TrimSpace(v), nil
 		}
 	}
-	return "", errors.New("Redis did not report its version")
+	return "", errors.New("missing Redis version")
 }
 
 func key(id string) string { return "flashsale:v1:sale:" + id }

@@ -14,14 +14,14 @@ import (
 	"github.com/satyaorz/flashsale/internal/postgres"
 )
 
-const usage = `Usage: flashsale <command> [options]
+const usage = `usage: flashsale <command> [options]
   migrate    install the PostgreSQL schema
   serve      run the HTTP API (default 127.0.0.1:8088)
   bench      compare all strategies over loopback HTTP
   verify     check a saved run offline
   audit      ask a local Ollama model to prioritize a follow-up
 
-Use flashsale <command> -h for flags. DATABASE_URL and REDIS_URL default to Compose.`
+Use flashsale <command> -h for flags. DATABASE_URL and REDIS_URL default to Compose`
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

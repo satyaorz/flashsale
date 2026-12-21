@@ -15,6 +15,7 @@ import (
 func serve(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	addr := fs.String("addr", "127.0.0.1:8088", "HTTP listen address")
+	install := fs.Bool("migrate", false, "install the schema before serving")
 	size := fs.Int("pool", 32, "maximum PostgreSQL connections")
 	if err := parse(fs, args); err != nil {
 		return err
@@ -24,6 +25,14 @@ func serve(ctx context.Context, args []string) error {
 		return err
 	}
 	defer closeService()
+	if *install {
+		migration, cancel := context.WithTimeout(ctx, 15*time.Second)
+		err := svc.Store.Migrate(migration)
+		cancel()
+		if err != nil {
+			return err
+		}
+	}
 	if err := svc.Cache.Ping(ctx); err != nil {
 		slog.Warn("Redis unavailable, falling back to PostgreSQL")
 	}

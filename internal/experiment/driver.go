@@ -74,7 +74,7 @@ func (d *driver) warm(ctx context.Context, api *httpapi.API) error {
 				errs[i] = err
 				return
 			}
-			defer resp.Body.Close()
+			defer func() { _ = resp.Body.Close() }()
 			if _, err := io.Copy(io.Discard, resp.Body); err != nil {
 				errs[i] = err
 				return
@@ -144,7 +144,7 @@ func send(c *http.Client, req *http.Request, s *Sample) {
 		}
 		return
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	s.Status = resp.StatusCode
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 4097))
 	var body struct {

@@ -67,7 +67,7 @@ func prepare(ctx context.Context, svc inventory.Service, size int) (Environment,
 	}
 	e.Redis, err = svc.Cache.Version(ctx)
 	if err != nil {
-		return e, fmt.Errorf("Redis is required for comparable measurements: %w", err)
+		return e, fmt.Errorf("comparable measurements require Redis: %w", err)
 	}
 	// Hold all leases simultaneously. A loop of acquire/release would just
 	// establish one connection and leave connection setup in the measured path.
