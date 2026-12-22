@@ -58,7 +58,7 @@ func run(ctx context.Context, args []string) error {
 	case "bench":
 		return bench(ctx, args[1:])
 	case "verify":
-		return verify(args[1:])
+		return verify(ctx, args[1:])
 	case "serve":
 		return serve(ctx, args[1:])
 	default:

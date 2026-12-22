@@ -169,7 +169,7 @@ func testReports(t *testing.T, r *experiment.Run) {
 	if err := artifact.Save(raw, r); err != nil {
 		t.Fatal(err)
 	}
-	if err := verify([]string{"-in", raw, "-md", md, "-html", html}); err != nil {
+	if err := verify(t.Context(), []string{"-in", raw, "-live", "-md", md, "-html", html}); err != nil {
 		t.Fatal(err)
 	}
 	for _, file := range []string{md, html} {
@@ -178,6 +178,12 @@ func testReports(t *testing.T, r *experiment.Run) {
 			t.Fatalf("invalid report %s: %v", file, err)
 		}
 	}
+	old := r.Trials[0].Ledger.Receipts[0]
+	r.Trials[0].Ledger.Receipts[0].Buyer = "changed"
+	if err := checkLive(t.Context(), []*experiment.Run{r}); err == nil {
+		t.Fatal("missed a changed persisted buyer")
+	}
+	r.Trials[0].Ledger.Receipts[0] = old
 	f, err := os.Stat(raw)
 	if err != nil {
 		t.Fatal(err)

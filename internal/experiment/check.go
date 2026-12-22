@@ -31,6 +31,9 @@ func (r *Run) Check() error {
 		if t.Slot != schedule[i] || t.Ledger.Sale.ID != saleID(r.ID, i) || t.Started.Before(previous) {
 			return fmt.Errorf("trial %d: unexpected strategy, round, sale ID or start time", i+1)
 		}
+		if i > 0 && t.Database.DeadlocksBefore != r.Trials[i-1].Database.DeadlocksAfter {
+			return fmt.Errorf("trial %d: database deadlock counter changed between bursts", i+1)
+		}
 		previous = t.Started
 		if err := t.check(p); err != nil {
 			return fmt.Errorf("trial %d (%s, round %d): %w", i+1, t.Strategy, t.Round, err)

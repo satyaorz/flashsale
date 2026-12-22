@@ -9,7 +9,7 @@ BENCH_ARGS ?=
 ROUNDS ?= 12
 
 .PHONY: help up down docker-api build migrate serve test integration deadlock-test check
-.PHONY: bench verify report audit demo compare
+.PHONY: bench verify verify-live report audit demo compare
 
 help: ## List available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -49,13 +49,16 @@ check: build ## Check formatting, dependencies, tests and one 500-buyer round (r
 	$(MAKE) integration
 	bin/flashsale migrate
 	bin/flashsale bench -rounds 1 -warmups 0 -out runs/check.json.gz
-	bin/flashsale verify -in runs/check.json.gz -md runs/check.md -html runs/check.html
+	bin/flashsale verify -live -in runs/check.json.gz -md runs/check.md -html runs/check.html
 
 bench: migrate ## Run all strategies and save compressed observations
 	bin/flashsale bench -out "$(RUN)" $(BENCH_ARGS)
 
 verify: build ## Check saved evidence offline (override RUN to select a file)
 	bin/flashsale verify -in "$(RUN)"
+
+verify-live: build ## Recheck saved evidence against the original PostgreSQL database
+	bin/flashsale verify -in "$(RUN)" -live
 
 report: build ## Derive Markdown and interactive HTML from saved evidence
 	bin/flashsale verify -in "$(RUN)" -md "$(REPORT).md" -html "$(REPORT).html" -compare "$(COMPARE)"

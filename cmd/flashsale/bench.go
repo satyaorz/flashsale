@@ -59,8 +59,9 @@ func bench(ctx context.Context, args []string) error {
 	return summary(r)
 }
 
-func verify(args []string) error {
+func verify(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("verify", flag.ContinueOnError)
+	live := fs.Bool("live", false, "also compare all receipts with the original PostgreSQL database")
 	in := fs.String("in", defaultRun, "evidence path (.json or .json.gz)")
 	md := fs.String("md", "", "also write a Markdown report")
 	html := fs.String("html", "", "write a self-contained interactive report")
@@ -78,15 +79,20 @@ func verify(args []string) error {
 	if err != nil {
 		return err
 	}
-	if *html != "" {
-		runs := []*experiment.Run{r}
-		if *compare != "" {
-			other, err := artifact.Load(*compare)
-			if err != nil {
-				return err
-			}
-			runs = append(runs, other)
+	runs := []*experiment.Run{r}
+	if *compare != "" {
+		other, err := artifact.Load(*compare)
+		if err != nil {
+			return err
 		}
+		runs = append(runs, other)
+	}
+	if *live {
+		if err := checkLive(ctx, runs); err != nil {
+			return err
+		}
+	}
+	if *html != "" {
 		d, err := artifact.NewDashboard(runs...)
 		if err != nil {
 			return err

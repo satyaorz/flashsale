@@ -57,6 +57,7 @@ func TestCheckAgainstIndependentEvidence(t *testing.T) {
 		"cache failure":       func(r *Run) { r.Trials[3].Metrics.CacheFailures = 1 },
 		"deadlock":            func(r *Run) { r.Trials[3].Metrics.Deadlocks++ },
 		"database drift":      func(r *Run) { r.Trials[3].Database.DeadlocksAfter++ },
+		"between bursts":      func(r *Run) { r.Trials[3].Database.DeadlocksBefore++; r.Trials[3].Database.DeadlocksAfter++ },
 		"unexpected CAS":      func(r *Run) { r.Trials[3].Samples[0].Conflicts++ },
 		"conflicts disagree":  func(r *Run) { r.Trials[4].Metrics.Conflicts++ },
 		"missing acquisition": func(r *Run) { r.Trials[3].Database.Acquires-- },
