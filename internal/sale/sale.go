@@ -18,9 +18,10 @@ const (
 func Strategies() []Strategy { return []Strategy{ForUpdate, Optimistic, Atomic} }
 
 var (
-	ErrInvalid = errors.New("invalid sale or buyer")
-	ErrExists  = errors.New("sale already exists")
-	ErrMissing = errors.New("sale not found")
+	ErrInvalid   = errors.New("invalid sale or buyer")
+	ErrExists    = errors.New("sale already exists")
+	ErrMissing   = errors.New("sale not found")
+	ErrNoReceipt = errors.New("receipt not found")
 
 	identifier = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$`)
 )

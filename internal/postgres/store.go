@@ -117,3 +117,17 @@ func (s Store) Ledger(ctx context.Context, id string) (sale.Ledger, error) {
 	}
 	return l, nil
 }
+
+// Receipt is a read-only way to resolve a lost HTTP response. Absence means
+// no ticket is visible at this statement's snapshot. A commit may be in flight.
+func (s Store) Receipt(ctx context.Context, id, buyer string) (sale.Receipt, error) {
+	if !sale.ValidID(id) || !sale.ValidID(buyer) {
+		return sale.Receipt{}, sale.ErrInvalid
+	}
+	var r sale.Receipt
+	err := s.DB.QueryRow(ctx, "SELECT buyer, ticket FROM flashsale.receipts WHERE sale_id=$1 AND buyer=$2", id, buyer).Scan(&r.Buyer, &r.Ticket)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return sale.Receipt{}, sale.ErrNoReceipt
+	}
+	return r, err
+}

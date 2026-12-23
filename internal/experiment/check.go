@@ -23,7 +23,7 @@ func (r *Run) Check() error {
 		return errors.New("incomplete environment")
 	}
 	schedule := p.Schedule()
-	if len(r.Trials) != len(schedule) {
+	if len(r.Trials) > len(schedule) {
 		return fmt.Errorf("got %d trials, expected %d", len(r.Trials), len(schedule))
 	}
 	previous := r.Started
@@ -39,6 +39,9 @@ func (r *Run) Check() error {
 			return fmt.Errorf("trial %d (%s, round %d): %w", i+1, t.Strategy, t.Round, err)
 		}
 	}
+	if len(r.Trials) < len(schedule) {
+		return fmt.Errorf("incomplete run: got %d trials, expected %d", len(r.Trials), len(schedule))
+	}
 	return nil
 }
 
@@ -51,14 +54,14 @@ func (t Trial) check(p Plan) error {
 		return fmt.Errorf("ledger failed (%d oversold): %v", a.Oversold, a.Violations)
 	}
 	expected := min(p.Stock, p.Buyers)
-	if a.Issued != expected || len(t.Samples) != p.Buyers {
-		return fmt.Errorf("got %d receipts and %d samples, expected %d and %d", a.Issued, len(t.Samples), expected, p.Buyers)
-	}
 	m, db := t.Metrics, t.Database
 	if m.Deadlocks != 0 || db.DeadlocksBefore < 0 || db.DeadlocksAfter != db.DeadlocksBefore {
 		return fmt.Errorf("deadlocks: %d SQLSTATE 40P01, database counter %d to %d", m.Deadlocks, db.DeadlocksBefore, db.DeadlocksAfter)
 	}
-	if m.Requests != int64(p.Buyers) || m.Failed != 0 || m.CacheFailures != 0 || m.Replayed != 0 ||
+	if m.Failed != 0 || a.Issued != expected || len(t.Samples) != p.Buyers {
+		return fmt.Errorf("%d failed requests, snapshot has %d/%d expected receipts and %d/%d samples", m.Failed, a.Issued, expected, len(t.Samples), p.Buyers)
+	}
+	if m.Requests != int64(p.Buyers) || m.CacheFailures != 0 || m.Replayed != 0 ||
 		m.Peak < 1 || m.Peak > m.Requests || m.Reserved != int64(expected) || m.SoldOut != int64(p.Buyers-expected) {
 		return fmt.Errorf("unexpected server counters: %+v", m)
 	}

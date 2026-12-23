@@ -43,7 +43,7 @@ func Execute(ctx context.Context, p Plan, svc inventory.Service, log *slog.Logge
 		}
 		log.Info("burst", "round", t.Round, "strategy", t.Strategy, "peak", t.Metrics.Peak,
 			"reserved", t.Metrics.Reserved, "sold_out", t.Metrics.SoldOut, "conflicts", t.Metrics.Conflicts,
-			"deadlocks", t.Metrics.Deadlocks, "elapsed", time.Duration(t.ElapsedNS))
+			"deadlocks", t.Metrics.Deadlocks, "failed", t.Metrics.Failed, "elapsed", time.Duration(t.ElapsedNS))
 		if err := t.check(p); err != nil {
 			return r, fmt.Errorf("%s: %w", id, err)
 		}

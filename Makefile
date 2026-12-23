@@ -42,7 +42,7 @@ deadlock-test: ## Force one deadlock outside the benchmark (isolated database on
 	DEADLOCK_TEST=1 go test -race -count=1 -v -run '^TestDeadlockPositiveControl$$' ./internal/httpapi
 
 check: build ## Check formatting, dependencies, tests and one 500-buyer round (requires services)
-	@test -z "$$(gofmt -l cmd internal)" || { gofmt -l cmd internal; exit 1; }
+	@test -z "$$(gofmt -l cmd internal evidence)" || { gofmt -l cmd internal evidence; exit 1; }
 	go mod verify
 	go mod tidy -diff
 	go vet ./...

@@ -1,0 +1,247 @@
+{
+  "observed_at": "2026-12-28T14:39:28Z",
+  "ledger": {
+    "sale": {
+      "id": "bench-DCPAGCGUZWNX7UMFBO7QR7Z2IC-033",
+      "strategy": "for_update",
+      "stock": 50,
+      "remaining": 1,
+      "version": 49
+    },
+    "receipts": [
+      {
+        "buyer": "b0239",
+        "ticket": 1
+      },
+      {
+        "buyer": "b0169",
+        "ticket": 2
+      },
+      {
+        "buyer": "b0441",
+        "ticket": 3
+      },
+      {
+        "buyer": "b0405",
+        "ticket": 4
+      },
+      {
+        "buyer": "b0136",
+        "ticket": 5
+      },
+      {
+        "buyer": "b0311",
+        "ticket": 6
+      },
+      {
+        "buyer": "b0140",
+        "ticket": 7
+      },
+      {
+        "buyer": "b0356",
+        "ticket": 8
+      },
+      {
+        "buyer": "b0392",
+        "ticket": 9
+      },
+      {
+        "buyer": "b0437",
+        "ticket": 10
+      },
+      {
+        "buyer": "b0345",
+        "ticket": 11
+      },
+      {
+        "buyer": "b0376",
+        "ticket": 12
+      },
+      {
+        "buyer": "b0226",
+        "ticket": 13
+      },
+      {
+        "buyer": "b0013",
+        "ticket": 14
+      },
+      {
+        "buyer": "b0065",
+        "ticket": 15
+      },
+      {
+        "buyer": "b0172",
+        "ticket": 16
+      },
+      {
+        "buyer": "b0195",
+        "ticket": 17
+      },
+      {
+        "buyer": "b0223",
+        "ticket": 18
+      },
+      {
+        "buyer": "b0232",
+        "ticket": 19
+      },
+      {
+        "buyer": "b0485",
+        "ticket": 20
+      },
+      {
+        "buyer": "b0020",
+        "ticket": 21
+      },
+      {
+        "buyer": "b0096",
+        "ticket": 22
+      },
+      {
+        "buyer": "b0101",
+        "ticket": 23
+      },
+      {
+        "buyer": "b0257",
+        "ticket": 24
+      },
+      {
+        "buyer": "b0470",
+        "ticket": 25
+      },
+      {
+        "buyer": "b0321",
+        "ticket": 26
+      },
+      {
+        "buyer": "b0354",
+        "ticket": 27
+      },
+      {
+        "buyer": "b0076",
+        "ticket": 28
+      },
+      {
+        "buyer": "b0319",
+        "ticket": 29
+      },
+      {
+        "buyer": "b0314",
+        "ticket": 30
+      },
+      {
+        "buyer": "b0082",
+        "ticket": 31
+      },
+      {
+        "buyer": "b0141",
+        "ticket": 32
+      },
+      {
+        "buyer": "b0279",
+        "ticket": 33
+      },
+      {
+        "buyer": "b0341",
+        "ticket": 34
+      },
+      {
+        "buyer": "b0103",
+        "ticket": 35
+      },
+      {
+        "buyer": "b0037",
+        "ticket": 36
+      },
+      {
+        "buyer": "b0004",
+        "ticket": 37
+      },
+      {
+        "buyer": "b0292",
+        "ticket": 38
+      },
+      {
+        "buyer": "b0262",
+        "ticket": 39
+      },
+      {
+        "buyer": "b0104",
+        "ticket": 40
+      },
+      {
+        "buyer": "b0273",
+        "ticket": 41
+      },
+      {
+        "buyer": "b0021",
+        "ticket": 42
+      },
+      {
+        "buyer": "b0360",
+        "ticket": 43
+      },
+      {
+        "buyer": "b0218",
+        "ticket": 44
+      },
+      {
+        "buyer": "b0333",
+        "ticket": 45
+      },
+      {
+        "buyer": "b0069",
+        "ticket": 46
+      },
+      {
+        "buyer": "b0247",
+        "ticket": 47
+      },
+      {
+        "buyer": "b0384",
+        "ticket": 48
+      },
+      {
+        "buyer": "b0221",
+        "ticket": 49
+      }
+    ]
+  },
+  "before": {
+    "sale": {
+      "id": "bench-DCPAGCGUZWNX7UMFBO7QR7Z2IC-033",
+      "strategy": "for_update",
+      "stock": 50,
+      "remaining": 1,
+      "version": 49
+    },
+    "issued": 49,
+    "distinct_buyers": 49,
+    "distinct_tickets": 49,
+    "oversold_units": 0,
+    "violations": [],
+    "ok": true
+  },
+  "buyer": "b0221",
+  "status": 200,
+  "response": {
+    "outcome": "replayed",
+    "ticket": 49,
+    "version_conflicts": 0
+  },
+  "after": {
+    "sale": {
+      "id": "bench-DCPAGCGUZWNX7UMFBO7QR7Z2IC-033",
+      "strategy": "for_update",
+      "stock": 50,
+      "remaining": 1,
+      "version": 49
+    },
+    "issued": 49,
+    "distinct_buyers": 49,
+    "distinct_tickets": 49,
+    "oversold_units": 0,
+    "violations": [],
+    "ok": true
+  }
+}

@@ -37,6 +37,7 @@ func New(svc inventory.Service, logger *slog.Logger) *API {
 	a.mux.HandleFunc("GET /v1/sales/{id}", a.get)
 	a.mux.HandleFunc("GET /v1/sales/{id}/audit", a.audit)
 	a.mux.HandleFunc("PUT /v1/sales/{id}/reservations/{buyer}", a.reserve)
+	a.mux.HandleFunc("GET /v1/sales/{id}/reservations/{buyer}", a.receipt)
 	return a
 }
 
@@ -160,6 +161,8 @@ func (a *API) fail(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, sale.ErrInvalid):
 		status, code = http.StatusBadRequest, "invalid_input"
+	case errors.Is(err, sale.ErrNoReceipt):
+		status, code = http.StatusNotFound, "receipt_not_found"
 	case errors.Is(err, sale.ErrMissing):
 		status, code = http.StatusNotFound, "sale_not_found"
 	case errors.Is(err, sale.ErrExists):
@@ -179,4 +182,13 @@ func respond(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(data)
+}
+
+func (a *API) receipt(w http.ResponseWriter, r *http.Request) {
+	ticket, err := a.svc.Store.Receipt(r.Context(), r.PathValue("id"), r.PathValue("buyer"))
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	respond(w, http.StatusOK, ticket)
 }

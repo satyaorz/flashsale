@@ -84,6 +84,9 @@ func TestHTTPReservationLifecycle(t *testing.T) {
 		if call("POST", "/v1/sales", create, nil) != 201 || call("POST", "/v1/sales", create, nil) != 409 {
 			t.Fatal("create must reject a repeated sale ID")
 		}
+		if call("GET", path+"/reservations/retry", "", nil) != 404 {
+			t.Fatal("receipt visible before first PUT")
+		}
 		var wg sync.WaitGroup
 		var created atomic.Int32
 		start := make(chan struct{})
@@ -106,6 +109,13 @@ func TestHTTPReservationLifecycle(t *testing.T) {
 		wg.Wait()
 		if created.Load() != 1 {
 			t.Fatalf("created %d times", created.Load())
+		}
+		var receipt sale.Receipt
+		if call("GET", path+"/reservations/retry", "", &receipt) != 200 || receipt.Buyer != "retry" || receipt.Ticket != 1 {
+			t.Fatal(receipt)
+		}
+		if call("GET", path+"/reservations/other", "", nil) != 404 {
+			t.Fatal("unexpected receipt for different buyer")
 		}
 		var loser sale.Result
 		if call("PUT", path+"/reservations/other", "", &loser) != 409 || loser.Outcome != sale.SoldOut {

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"text/tabwriter"
 	"time"
 
@@ -47,7 +48,8 @@ func bench(ctx context.Context, args []string) error {
 	}
 	path := *out
 	if err != nil {
-		path += ".failed.json.gz"
+		base := strings.TrimSuffix(strings.TrimSuffix(path, ".gz"), ".json")
+		path = base + "." + r.ID + ".failed.json.gz"
 	}
 	if saveErr := artifact.Save(path, r); saveErr != nil {
 		return errors.Join(err, saveErr)
