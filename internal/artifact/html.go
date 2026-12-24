@@ -37,28 +37,43 @@ type profile struct {
 	ID          string
 	Date        string
 	Pool        int
+	Pass        int
 	Environment experiment.Environment
 	Trials      []chartTrial
 }
 
 type Dashboard struct {
-	Plan experiment.Plan
-	Runs []profile
+	Plan   experiment.Plan
+	Runs   []profile
+	Passes int
 }
 
 func NewDashboard(runs ...*experiment.Run) (Dashboard, error) {
-	if len(runs) < 1 || len(runs) > 2 {
-		return Dashboard{}, errors.New("expected one or two runs")
+	if len(runs) == 0 {
+		return Dashboard{}, errors.New("expected benchmark evidence")
 	}
 	d := Dashboard{Plan: runs[0].Plan}
-	for i, r := range runs {
+	counts := make(map[int]int)
+	envs := make(map[int]experiment.Environment)
+	seen := make(map[string]bool)
+	for _, r := range runs {
 		if err := r.Check(); err != nil {
 			return Dashboard{}, err
 		}
-		if i != 0 && !MatchedPlans(d.Plan, r.Plan) {
+		if d.Plan != r.Plan && !MatchedPlans(d.Plan, r.Plan) {
 			return Dashboard{}, errors.New("only the pool size may differ across plans")
 		}
-		p := profile{ID: r.ID, Date: r.Started.UTC().Format("02 Jan 2006 · 15:04 UTC"), Pool: r.Plan.Pool, Environment: r.Environment}
+		if seen[r.ID] {
+			return Dashboard{}, errors.New("duplicate benchmark run")
+		}
+		seen[r.ID] = true
+		pool := r.Plan.Pool
+		if env, ok := envs[pool]; ok && env != r.Environment {
+			return Dashboard{}, errors.New("runtime changed between passes for the same pool")
+		}
+		envs[pool] = r.Environment
+		counts[pool]++
+		p := profile{ID: r.ID, Pass: counts[pool], Date: r.Started.UTC().Format("02 Jan 2006 · 15:04 UTC"), Pool: r.Plan.Pool, Environment: r.Environment}
 		for _, t := range r.Trials {
 			if t.Round <= 0 {
 				continue
@@ -78,6 +93,12 @@ func NewDashboard(runs ...*experiment.Run) (Dashboard, error) {
 			p.Trials = append(p.Trials, c)
 		}
 		d.Runs = append(d.Runs, p)
+	}
+	d.Passes = counts[d.Plan.Pool]
+	for _, n := range counts {
+		if n != d.Passes {
+			return Dashboard{}, errors.New("each pool size must have the same number of passes")
+		}
 	}
 	return d, nil
 }

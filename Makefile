@@ -77,3 +77,12 @@ compare: build ## Run matching experiments with pools of 32 and 500 (increases P
 	bin/flashsale bench -rounds $(ROUNDS) -pool 500 -out runs/pool-500.json.gz
 	bin/flashsale verify -in runs/pool-32.json.gz -md runs/pool-32.md -compare runs/pool-500.json.gz -html runs/compare.html
 	bin/flashsale verify -in runs/pool-500.json.gz -md runs/pool-500.md
+
+.PHONY: replicate replay
+replicate: compare ## Repeat in reverse pool order and combine both passes
+	bin/flashsale bench -rounds $(ROUNDS) -pool 500 -out runs/repeat/pool-500.json.gz
+	bin/flashsale bench -rounds $(ROUNDS) -pool 32 -out runs/repeat/pool-32.json.gz
+	bin/flashsale dashboard -out runs/compare.html runs/pool-32.json.gz runs/pool-500.json.gz runs/repeat/pool-32.json.gz runs/repeat/pool-500.json.gz
+
+replay: ## Recompute the published results offline and check the interrupted run
+	go test -count=1 -v ./evidence/...

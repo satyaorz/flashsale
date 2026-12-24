@@ -24,6 +24,7 @@ p,small,summary,legend{color:var(--sub)}
 p{margin-top:6px}
 .intro{padding:34px 0 22px;flex-wrap:wrap;align-items:flex-end}
 .controls{flex-wrap:wrap;gap:16px}
+#pools{flex-wrap:wrap}
 .controls label,.controls>div{display:grid;gap:5px;color:var(--sub);font-size:12px;font-weight:600}
 select,button{font:600 13px/1.4 system-ui,sans-serif;border:1px solid var(--edge);border-radius:8px;background:white;color:var(--ink);padding:8px 12px;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #81b5ff;outline-offset:3px}
@@ -84,6 +85,7 @@ h1{letter-spacing:-1px}
 .filters{width:100%}
 .filters button{flex:1;padding:8px 6px}
 .controls{gap:13px}.controls .set button{padding:7px 12px}
+.controls{display:grid;grid-template-columns:1fr 1fr;width:100%}.controls>div{grid-column:1/-1}.controls label select{width:100%}
 .plot{padding:15px 12px 10px}.plotlabels span:last-child{display:none}
 aside{padding:16px}.metric strong{font-size:16px}
 .legend{font-size:12px;gap:6px}
@@ -105,9 +107,10 @@ tr>:first-child{padding-left:14px}
 </div></header>
 <main>
 <div class="row intro">
-<div><h1>Reservation benchmark</h1><p>{{.Plan.Buyers}} concurrent buyers · {{.Plan.Stock}} units · {{.Plan.Rounds}} measured round{{if ne .Plan.Rounds 1}}s{{end}} per strategy</p></div>
+<div><h1>Reservation benchmark</h1><p>{{.Plan.Buyers}} concurrent buyers · {{.Plan.Stock}} units · {{if gt .Passes 1}}{{.Passes}} passes × {{end}}{{.Plan.Rounds}} measured round{{if ne .Plan.Rounds 1}}s{{end}} per strategy</p></div>
 <div class="controls">
 <div>PostgreSQL connections<div id="pools" class="set" role="group" aria-label="Connection pool size"></div></div>
+{{if gt .Passes 1}}<label>Pass<select id="pass"><option value="0">All passes</option></select></label>{{end}}
 <label>Round<select id="round"><option value="0">All rounds</option></select></label>
 </div>
 </div>
@@ -140,11 +143,11 @@ tr>:first-child{padding-left:14px}
 <table><thead><tr><th scope="col">Strategy</th><th scope="col">Reserved</th><th scope="col">Sold out</th><th scope="col">Oversold</th><th scope="col">p95 ms</th><th scope="col">p99 ms</th><th scope="col">Pool waits</th><th scope="col">Version conflicts</th><th scope="col">Deadlocks</th></tr></thead>
 <tbody id="results"></tbody></table>
 </div>
-<div class="foot">Counts and table percentiles cover all buyers in the selected rounds. Each successful reservation consumes one unit.</div>
+<div class="foot">Table counts and percentiles cover all buyers in the selected rounds. Each successful reservation consumes one unit.</div>
 </section>
 <details><summary>Measurement method and run details</summary>
 <p>One HTTP/1.1 connection per buyer was warmed on loopback. Timing starts when the driver releases all buyers and ends after decoding the response. It includes scheduling, connection pool waits, database work and Redis publication on successful requests.</p>
-<p>Percentiles use the nearest rank across individual observations. The graph samples each integer percentile from 1 through 100. Every measured burst used a new sale. Warm-ups are excluded.</p>
+<p>Percentiles use the nearest rank across individual observations. The graph samples each integer percentile from 1 through 100. Every measured burst used a new sale. Warm-ups are excluded. The all-passes view pools the observations from the selected rounds of each pass.</p>
 <p>Every response was checked against the PostgreSQL ledger. No failed requests, duplicate buyers or mismatched tickets were accepted. Pool waits count requests that had to wait for a database connection. Version conflicts count lost comparisons, including repeat attempts by one buyer. Deadlocks count SQLSTATE 40P01.</p>
 <p id="environment"></p><p>Run <code id="run"></code></p>
 </details>
@@ -167,25 +170,31 @@ let current=0,group=0,rank=99,data=[],geometry;
 function mark(parent,index){
   [...byId(parent).children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
 }
-runs.forEach((run,i)=>{
+const pools=[...new Set(runs.map(run=>run.Pool))].sort((a,b)=>a-b);
+pools.forEach((pool,i)=>{
   const btn=document.createElement('button');
-  btn.textContent=run.Pool;
+  btn.textContent=pool;
   btn.onclick=()=>{current=i;refresh()};
   byId('pools').append(btn);
 });
 for(let n=1;n<={{.Plan.Rounds}};n++)byId('round').add(new Option('Round '+n,n));
 byId('round').onchange=refresh;
+if(byId('pass')){
+  for(let n=1;n<={{.Passes}};n++)byId('pass').add(new Option('Pass '+n,n));
+  byId('pass').onchange=refresh;
+}
 [...byId('groups').children].forEach((btn,i)=>btn.onclick=()=>{group=i;refresh()});
 [...byId('presets').children].forEach(btn=>btn.onclick=()=>inspect(+btn.dataset.rank));
 byId('slider').oninput=e=>inspect(+e.target.value);
 function refresh(){
   mark('pools',current);
-  const run=runs[current],round=+byId('round').value;
-  const env=run.Environment;
-  byId('date').textContent=run.Date;
-  byId('run').textContent=run.ID;
+  const round=+byId('round').value,pass=Number(byId('pass')?.value||0);
+  const included=runs.filter(r=>r.Pool===pools[current]&&(!pass||r.Pass===pass));
+  const env=included[0].Environment;
+  byId('date').textContent=included.length===1?included[0].Date:included.length+' verified runs';
+  byId('run').textContent=included.map(r=>r.ID+' ('+r.Date+')').join(' · ');
   byId('environment').textContent=env.go+' · '+env.platform+' · '+env.logical_cpus+' logical CPUs · GOMAXPROCS '+env.gomaxprocs+' · PostgreSQL '+env.postgresql+' · Redis '+env.redis+' · synchronous_commit '+env.synchronous_commit+' · fsync '+env.fsync;
-  const trials=run.Trials.filter(t=>!round||t.Round===round);
+  const trials=included.flatMap(r=>r.Trials).filter(t=>!round||t.Round===round);
   const outcomes=trials.some(t=>t.SoldOut.length);
   byId('groups').children[2].disabled=!outcomes;
   if(!outcomes&&group===2)group=0;
@@ -206,7 +215,7 @@ function refresh(){
 const graph=byId('graph');
 function draw(){
   const width=graph.clientWidth,height=graph.clientHeight;
-  const left=width<450?40:54,right=width-16,bottom=height-30,top=19;
+  const left=width<450?50:58,right=width-16,bottom=height-30,top=19;
   const max=Math.max(...data.map(s=>s.values.at(-1)))/1e6;
   const base=Math.pow(10,Math.floor(Math.log10(max/4)));
   const step=base*[1,1.5,2,2.5,3,4,5,6,8,10].find(x=>x*base>=max/4);
