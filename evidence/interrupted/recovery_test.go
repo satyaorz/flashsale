@@ -1,4 +1,4 @@
-// Package interrupted checks the preserved negative control and its later replay.
+// Package interrupted checks a rejected experiment and its later replay.
 package interrupted
 
 import (
